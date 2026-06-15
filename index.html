@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Diamond Fundraiser</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0e1012;
+    --surface:   #161a1e;
+    --surface2:  #1d2228;
+    --border:    #2a3040;
+    --primary:   #2dd4bf;
+    --primary-d: #0f9485;
+    --gold:      #f59e0b;
+    --text:      #e8edf3;
+    --muted:     #8a9ab0;
+    --danger:    #ef4444;
+    --radius:    10px;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* NAV */
+  nav {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 2rem; height: 64px;
+    background: rgba(14,16,18,.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-logo { display: flex; align-items: center; gap: .6rem; font-weight: 800; font-size: 1.1rem; color: var(--text); text-decoration: none; }
+  .nav-logo svg { color: var(--primary); }
+  .nav-right { display: flex; gap: .75rem; }
+  .btn { display: inline-flex; align-items: center; gap: .4rem; padding: .55rem 1.2rem; border-radius: var(--radius); font-family: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; border: none; transition: all .15s; text-decoration: none; }
+  .btn-primary { background: var(--primary); color: #062926; }
+  .btn-primary:hover { background: #5eead4; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+  .btn-danger { background: rgba(239,68,68,.12); color: var(--danger); border: 1px solid rgba(239,68,68,.25); }
+  .btn-danger:hover { background: rgba(239,68,68,.22); }
+  .btn-sm { padding: .35rem .8rem; font-size: .78rem; }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* HERO */
+  .hero {
+    position: relative; overflow: hidden;
+    padding: 5rem 2rem 3rem;
+    background: radial-gradient(ellipse 80% 60% at 60% -10%, rgba(45,212,191,.12) 0%, transparent 60%);
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-inner { max-width: 900px; margin: 0 auto; }
+  .hero h1 { font-size: clamp(2.4rem, 6vw, 4.5rem); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; margin-bottom: 1rem; }
+  .hero h1 span { color: var(--primary); }
+  .hero p { color: var(--muted); font-size: 1.1rem; max-width: 500px; margin-bottom: 2.5rem; }
+
+  /* PROGRESS CARD */
+  .progress-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 1.5rem 1.75rem;
+    max-width: 620px;
+  }
+  .progress-label { font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: .5rem; }
+  .progress-count { font-size: 2.8rem; font-weight: 800; color: var(--primary); line-height: 1; display: flex; align-items: baseline; gap: .5rem; margin-bottom: .25rem; }
+  .progress-count .denom { font-size: 1.1rem; font-weight: 500; color: var(--muted); }
+  .progress-pct { font-size: .85rem; color: var(--muted); text-align: right; margin-bottom: .5rem; }
+  .bar-track { height: 10px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, var(--primary-d), var(--primary)); border-radius: 99px; transition: width .8s cubic-bezier(.4,0,.2,1); }
+  .progress-meta { display: flex; gap: 2rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+  .meta-item { display: flex; flex-direction: column; gap: .15rem; }
+  .meta-val { font-size: 1.2rem; font-weight: 700; }
+  .meta-lbl { font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+
+  /* MAIN GRID */
+  .main { max-width: 1100px; margin: 0 auto; padding: 3rem 2rem; display: grid; grid-template-columns: 1fr 340px; gap: 2.5rem; }
+  @media(max-width:760px){ .main { grid-template-columns: 1fr; } }
+
+  /* SECTION HEADINGS */
+  .sec-title { font-size: .7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 1.25rem; display: flex; align-items: center; gap: .5rem; }
+  .sec-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* DONATION CARDS */
+  .donation-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 1rem 1.25rem;
+    display: flex; align-items: flex-start; gap: 1rem;
+    margin-bottom: .75rem; transition: border-color .15s;
+    animation: slideIn .3s ease both;
+  }
+  .donation-card:hover { border-color: rgba(45,212,191,.3); }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .skin-wrap { position: relative; flex-shrink: 0; }
+  .skin-img { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--border); image-rendering: pixelated; object-fit: cover; background: var(--surface2); display: block; }
+  .skin-gem { position: absolute; bottom: -5px; right: -5px; background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 2px; line-height: 0; }
+  .card-info { flex: 1; min-width: 0; }
+  .card-name { font-weight: 700; font-size: .95rem; }
+  .card-msg { font-size: .82rem; color: var(--muted); font-style: italic; margin-top: .2rem; }
+  .card-date { font-size: .72rem; color: var(--muted); margin-top: .3rem; font-family: monospace; }
+  .card-amount { flex-shrink: 0; background: rgba(45,212,191,.1); border: 1px solid rgba(45,212,191,.2); color: var(--primary); font-weight: 700; font-size: .85rem; border-radius: 7px; padding: .3rem .7rem; display: flex; align-items: center; gap: .3rem; font-family: monospace; }
+
+  /* LEADERBOARD */
+  .leader-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  .leader-row { display: flex; align-items: center; gap: .85rem; padding: .85rem 1rem; border-bottom: 1px solid var(--border); transition: background .15s; }
+  .leader-row:last-child { border-bottom: none; }
+  .leader-row:hover { background: var(--surface2); }
+  .rank { width: 22px; text-align: center; font-weight: 800; font-size: .85rem; font-family: monospace; flex-shrink: 0; }
+  .rank-1 { color: var(--gold); }
+  .rank-2 { color: #94a3b8; }
+  .rank-3 { color: #b45309; }
+  .rank-n { color: var(--muted); }
+  .leader-info { flex: 1; min-width: 0; }
+  .leader-name { font-weight: 700; font-size: .9rem; }
+  .leader-sub { font-size: .73rem; color: var(--muted); }
+  .leader-total { font-family: monospace; font-weight: 700; font-size: .9rem; color: var(--primary); display: flex; align-items: center; gap: .3rem; }
+
+  /* EMPTY STATE */
+  .empty { padding: 3rem 1rem; text-align: center; color: var(--muted); font-size: .9rem; }
+  .empty svg { opacity: .25; margin-bottom: 1rem; display: block; margin-inline: auto; }
+
+  /* DONATE PAGE */
+  .donate-wrap { max-width: 480px; margin: 0 auto; padding: 3rem 1.5rem; }
+  .donate-back { display: inline-flex; align-items: center; gap: .5rem; color: var(--muted); font-size: .85rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; cursor: pointer; margin-bottom: 2rem; border: none; background: none; font-family: inherit; transition: color .15s; }
+  .donate-back:hover { color: var(--text); }
+  .form-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 2rem; }
+  .form-header { text-align: center; margin-bottom: 2rem; }
+  .form-icon { width: 60px; height: 60px; background: rgba(45,212,191,.12); border: 1px solid rgba(45,212,191,.25); border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; }
+  .form-header h2 { font-size: 1.6rem; font-weight: 800; margin-bottom: .3rem; }
+  .form-header p { color: var(--muted); font-size: .9rem; }
+  .form-group { margin-bottom: 1.25rem; }
+  .form-label { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: .5rem; }
+  .form-row { display: flex; gap: .75rem; align-items: flex-start; }
+  .form-row .form-input-wrap { flex: 1; }
+  .skin-preview { width: 48px; height: 48px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface2); image-rendering: pixelated; object-fit: cover; flex-shrink: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .skin-preview img { width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; }
+  .skin-preview.empty-preview { color: var(--border); }
+  input[type=text], input[type=number], textarea {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: inherit;
+    font-size: .95rem; padding: .7rem 1rem; outline: none;
+    transition: border-color .15s;
+  }
+  input[type=text]:focus, input[type=number]:focus, textarea:focus { border-color: var(--primary); }
+  .amount-wrap { position: relative; }
+  .amount-wrap input { padding-left: 2.2rem; font-family: monospace; }
+  .amount-icon { position: absolute; left: .75rem; top: 50%; transform: translateY(-50%); color: var(--primary); pointer-events: none; }
+  textarea { resize: none; min-height: 90px; }
+  .form-error { font-size: .78rem; color: var(--danger); margin-top: .35rem; display: none; }
+  .form-error.show { display: block; }
+  .btn-submit { width: 100%; padding: .9rem; font-size: 1rem; letter-spacing: .04em; margin-top: .5rem; }
+
+  /* SUCCESS STATE */
+  .success-state { text-align: center; padding: 2rem 1rem; display: none; }
+  .success-skin { width: 80px; height: 80px; border-radius: 16px; border: 2px solid var(--primary); margin: 0 auto 1.25rem; image-rendering: pixelated; object-fit: cover; animation: bounceIn .5s ease both; background: var(--surface2); }
+  @keyframes bounceIn { 0%{transform:scale(.6);opacity:0} 60%{transform:scale(1.08)} 100%{transform:scale(1);opacity:1} }
+  .success-state h2 { font-size: 2rem; font-weight: 800; margin-bottom: .5rem; }
+  .success-state p { color: var(--muted); margin-bottom: 1.5rem; }
+  .success-state p strong { color: var(--primary); font-family: monospace; }
+
+  /* ADMIN PAGE */
+  .admin-wrap { max-width: 900px; margin: 0 auto; padding: 3rem 1.5rem; }
+  .admin-grid { display: grid; grid-template-columns: 240px 1fr; gap: 2rem; }
+  @media(max-width:640px){ .admin-grid { grid-template-columns: 1fr; } }
+  .admin-panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.25rem; }
+  .admin-panel h3 { font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 1rem; }
+  .admin-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  .admin-table th { text-align: left; font-size: .7rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: .6rem .75rem; border-bottom: 1px solid var(--border); }
+  .admin-table td { padding: .65rem .75rem; border-bottom: 1px solid rgba(42,48,64,.6); vertical-align: middle; }
+  .admin-table tr:last-child td { border-bottom: none; }
+  .admin-table tr:hover td { background: var(--surface2); }
+  .td-user { display: flex; align-items: center; gap: .6rem; }
+  .admin-skin { width: 22px; height: 22px; border-radius: 4px; image-rendering: pixelated; background: var(--surface2); }
+
+  /* DIAMOND SVG */
+  .gem { display: inline-block; }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" onclick="showPage('home')" ondblclick="showPage('admin')" style="cursor:pointer" title="Double-click logo for admin">
+    <svg class="gem" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 18 3 22 9 12 22 2 9"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="12" y1="3" x2="6" y2="9"/><line x1="12" y1="3" x2="18" y2="9"/></svg>
+    Diamond Fundraiser
+  </a>
+  <div class="nav-right">
+    <button class="btn btn-primary btn-sm" onclick="showPage('donate')">Donate Diamonds</button>
+    <a href="javascript:showPage('admin')" style="color:var(--bg);font-size:0px;width:0;height:0;overflow:hidden;position:absolute;">Admin</a>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div id="page-home" class="page active">
+  <div class="hero">
+    <div class="hero-inner">
+      <h1>Fuel the <span>legacy.</span></h1>
+      <p>Toss your diamonds into the community chest. Support the server's grandest builds and leave your mark on the hall of fame.</p>
+      <div class="progress-card">
+        <div class="progress-label">Total Raised</div>
+        <div class="progress-count">
+          <span id="stat-diamonds">0</span>
+          <span class="denom">/ <span id="stat-goal">1,000</span> diamonds</span>
+        </div>
+        <div class="progress-pct"><span id="stat-pct">0</span>% Funded</div>
+        <div class="bar-track"><div class="bar-fill" id="progress-bar" style="width:0%"></div></div>
+        <div class="progress-meta">
+          <div class="meta-item">
+            <span class="meta-val" id="stat-donors">0</span>
+            <span class="meta-lbl">Donors</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-val" id="stat-count">0</span>
+            <span class="meta-lbl">Donations</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- RECENT DONATIONS -->
+    <div>
+      <div class="sec-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Recent Donations
+      </div>
+      <div id="feed"></div>
+    </div>
+
+    <!-- LEADERBOARD -->
+    <div>
+      <div class="sec-title">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        Top Donors
+      </div>
+      <div class="leader-card" id="leaderboard"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DONATE PAGE -->
+<div id="page-donate" class="page">
+  <div class="donate-wrap">
+    <button class="donate-back" onclick="showPage('home')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      Return to Spawn
+    </button>
+
+    <div class="form-card">
+      <!-- SUCCESS STATE -->
+      <div class="success-state" id="success-state">
+        <img class="success-skin" id="success-skin" src="" alt="" />
+        <h2>Legendary!</h2>
+        <p>You tossed <strong id="success-amount"></strong> into the community chest.<br>Your name is now etched in history.</p>
+        <button class="btn btn-primary" onclick="showPage('home')">View the Notice Board</button>
+      </div>
+
+      <!-- FORM -->
+      <div id="donate-form-wrap">
+        <div class="form-header">
+          <div class="form-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 18 3 22 9 12 22 2 9"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="12" y1="3" x2="6" y2="9"/><line x1="12" y1="3" x2="18" y2="9"/></svg>
+          </div>
+          <h2>Make a Contribution</h2>
+          <p>Every diamond fuels the next massive build.</p>
+        </div>
+
+        <form id="donate-form" onsubmit="submitDonation(event)">
+          <div class="form-group">
+            <label class="form-label">Minecraft Username</label>
+            <div class="form-row">
+              <div class="skin-preview empty-preview" id="skin-preview-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 3 18 3 22 9 12 22 2 9"/><line x1="2" y1="9" x2="22" y2="9"/></svg>
+              </div>
+              <div class="form-input-wrap">
+                <input type="text" id="input-username" maxlength="16" placeholder="e.g. Steve" autocomplete="off" oninput="onUsernameInput(this.value)" />
+                <div class="form-error" id="err-username"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Diamond Amount (Max 64)</label>
+            <div class="amount-wrap">
+              <span class="amount-icon">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 18 3 22 9 12 22 2 9"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="12" y1="3" x2="6" y2="9"/><line x1="12" y1="3" x2="18" y2="9"/></svg>
+              </span>
+              <input type="number" id="input-amount" min="1" max="64" value="1" />
+            </div>
+            <div class="form-error" id="err-amount"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Lore Message (Optional)</label>
+            <textarea id="input-message" maxlength="200" placeholder="Leave your mark on the server..."></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-submit" id="submit-btn">Donate Diamonds</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PAGE -->
+<div id="page-admin" class="page">
+  <div class="admin-wrap">
+    <button class="donate-back" onclick="showPage('home')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+      Back to Spawn
+    </button>
+    <h1 style="font-size:1.8rem;font-weight:800;margin-bottom:2rem;">Server Admin</h1>
+
+    <div class="admin-grid">
+      <div>
+        <div class="admin-panel">
+          <h3>Fundraiser Goal</h3>
+          <div class="form-group">
+            <label class="form-label">Target Diamonds</label>
+            <div class="amount-wrap">
+              <span class="amount-icon">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 18 3 22 9 12 22 2 9"/><line x1="2" y1="9" x2="22" y2="9"/></svg>
+              </span>
+              <input type="number" id="admin-goal" min="1" value="1000" />
+            </div>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="saveGoal()">Update Goal</button>
+        </div>
+
+        <div class="admin-panel" style="margin-top:1rem;">
+          <h3>Danger Zone</h3>
+          <button class="btn btn-danger" style="width:100%" onclick="clearAll()">Clear All Donations</button>
+        </div>
+      </div>
+
+      <div class="admin-panel">
+        <h3>Donation Ledger</h3>
+        <div style="overflow-x:auto">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Player</th>
+                <th>Diamonds</th>
+                <th>Date</th>
+                <th>Message</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const STORE_KEY = 'df_donations';
+const GOAL_KEY  = 'df_goal';
+
+function loadDonations() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch { return []; }
+}
+function saveDonations(d) { localStorage.setItem(STORE_KEY, JSON.stringify(d)); }
+function loadGoal() { return parseInt(localStorage.getItem(GOAL_KEY) || '1000', 10); }
+function saveGoal_() { localStorage.setItem(GOAL_KEY, document.getElementById('admin-goal').value); renderAll(); }
+
+// ─── NAVIGATION ─────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  window.scrollTo(0,0);
+  if (name === 'home') renderAll();
+  if (name === 'admin') renderAdmin();
+  if (name === 'donate') resetForm();
+}
+
+// ─── SKIN HELPERS ────────────────────────────────────────────────────────────
+function skinUrl(username, size) {
+  return `https://mc-heads.net/avatar/${encodeURIComponent(username)}/${size}`;
+}
+function makeSkinImg(username, size, cls) {
+  const img = document.createElement('img');
+  img.className = cls;
+  img.alt = username;
+  img.src = skinUrl(username, size);
+  img.onerror = () => { img.style.opacity = '.3'; };
+  return img;
+}
+
+// ─── RENDER HOME ─────────────────────────────────────────────────────────────
+function renderAll() {
+  const donations = loadDonations();
+  const goal = loadGoal();
+  const total = donations.reduce((s,d) => s + d.amount, 0);
+  const donors = new Set(donations.map(d => d.username)).size;
+  const pct = goal > 0 ? Math.min(100, Math.round(total / goal * 100)) : 0;
+
+  document.getElementById('stat-diamonds').textContent = total.toLocaleString();
+  document.getElementById('stat-goal').textContent = goal.toLocaleString();
+  document.getElementById('stat-pct').textContent = pct;
+  document.getElementById('stat-donors').textContent = donors;
+  document.getElementById('stat-count').textContent = donations.length;
+  document.getElementById('progress-bar').style.width = pct + '%';
+
+  renderFeed(donations);
+  renderLeaderboard(donations);
+}
+
+function gemSVG(size) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 18 3 22 9 12 22 2 9"/><line x1="2" y1="9" x2="22" y2="9"/><line x1="12" y1="3" x2="6" y2="9"/><line x1="12" y1="3" x2="18" y2="9"/></svg>`;
+}
+
+function renderFeed(donations) {
+  const feed = document.getElementById('feed');
+  feed.innerHTML = '';
+  if (!donations.length) {
+    feed.innerHTML = `<div class="empty">${gemSVG(40)}<span>No donations yet. Be the first!</span></div>`;
+    return;
+  }
+  [...donations].reverse().slice(0, 15).forEach(d => {
+    const card = document.createElement('div');
+    card.className = 'donation-card';
+    card.innerHTML = `
+      <div class="skin-wrap">
+        <div style="width:44px;height:44px;border-radius:8px;border:1px solid var(--border);overflow:hidden;background:var(--surface2);flex-shrink:0"></div>
+        <div class="skin-gem" style="color:var(--primary)">${gemSVG(11)}</div>
+      </div>
+      <div class="card-info">
+        <div class="card-name">${esc(d.username)}</div>
+        ${d.message ? `<div class="card-msg">"${esc(d.message)}"</div>` : ''}
+        <div class="card-date">${fmtDate(d.date)}</div>
+      </div>
+      <div class="card-amount" style="color:var(--primary)">${gemSVG(13)} ${d.amount}</div>
+    `;
+    const skinContainer = card.querySelector('.skin-wrap > div');
+    const img = makeSkinImg(d.username, 44, 'skin-img');
+    skinContainer.replaceWith(img);
+    feed.appendChild(card);
+  });
+}
+
+function renderLeaderboard(donations) {
+  const lb = document.getElementById('leaderboard');
+  if (!donations.length) {
+    lb.innerHTML = `<div class="empty">${gemSVG(32)}<span>Leaderboard is empty.</span></div>`;
+    return;
+  }
+  const totals = {};
+  const counts = {};
+  donations.forEach(d => {
+    totals[d.username] = (totals[d.username] || 0) + d.amount;
+    counts[d.username] = (counts[d.username] || 0) + 1;
+  });
+  const sorted = Object.keys(totals).sort((a,b) => totals[b]-totals[a]).slice(0,10);
+  lb.innerHTML = '';
+  sorted.forEach((u,i) => {
+    const row = document.createElement('div');
+    row.className = 'leader-row';
+    const rankCls = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-n';
+    row.innerHTML = `
+      <div class="rank ${rankCls}">${i===0?'★':`#${i+1}`}</div>
+      <div style="width:32px;height:32px;border-radius:6px;border:1px solid var(--border);overflow:hidden;background:var(--surface2);flex-shrink:0"></div>
+      <div class="leader-info">
+        <div class="leader-name">${esc(u)}</div>
+        <div class="leader-sub">${counts[u]} donation${counts[u]!==1?'s':''}</div>
+      </div>
+      <div class="leader-total" style="color:var(--primary)">${totals[u]} ${gemSVG(13)}</div>
+    `;
+    const skinContainer = row.querySelectorAll('div')[1];
+    const img = makeSkinImg(u, 32, '');
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;image-rendering:pixelated';
+    skinContainer.replaceWith(img);
+    lb.appendChild(row);
+  });
+}
+
+// ─── DONATE FORM ─────────────────────────────────────────────────────────────
+let skinDebounce;
+function onUsernameInput(val) {
+  clearTimeout(skinDebounce);
+  const box = document.getElementById('skin-preview-box');
+  if (val.length < 3) {
+    box.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 3 18 3 22 9 12 22 2 9"/><line x1="2" y1="9" x2="22" y2="9"/></svg>`;
+    box.classList.add('empty-preview');
+    return;
+  }
+  skinDebounce = setTimeout(() => {
+    box.classList.remove('empty-preview');
+    box.innerHTML = '';
+    const img = document.createElement('img');
+    img.src = skinUrl(val, 48);
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;image-rendering:pixelated';
+    img.onerror = () => {
+      box.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 3 18 3 22 9 12 22 2 9"/><line x1="2" y1="9" x2="22" y2="9"/></svg>`;
+      box.classList.add('empty-preview');
+    };
+    box.appendChild(img);
+  }, 600);
+}
+
+function resetForm() {
+  document.getElementById('donate-form-wrap').style.display = '';
+  document.getElementById('success-state').style.display = 'none';
+  document.getElementById('donate-form').reset();
+  const box = document.getElementById('skin-preview-box');
+  box.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 3 18 3 22 9 12 22 2 9"/><line x1="2" y1="9" x2="22" y2="9"/></svg>`;
+  box.classList.add('empty-preview');
+  document.querySelectorAll('.form-error').forEach(e => { e.textContent=''; e.classList.remove('show'); });
+}
+
+function submitDonation(e) {
+  e.preventDefault();
+  let ok = true;
+  const username = document.getElementById('input-username').value.trim();
+  const amount   = parseInt(document.getElementById('input-amount').value, 10);
+  const message  = document.getElementById('input-message').value.trim();
+
+  const errU = document.getElementById('err-username');
+  const errA = document.getElementById('err-amount');
+  errU.textContent = ''; errU.classList.remove('show');
+  errA.textContent = ''; errA.classList.remove('show');
+
+  if (!username || username.length < 3 || username.length > 16 || !/^[a-zA-Z0-9_]+$/.test(username)) {
+    errU.textContent = 'Enter a valid Minecraft username (3–16 chars, letters/numbers/underscores)';
+    errU.classList.add('show'); ok = false;
+  }
+  if (!amount || amount < 1 || amount > 64) {
+    errA.textContent = 'Amount must be between 1 and 64 diamonds';
+    errA.classList.add('show'); ok = false;
+  }
+  if (!ok) return;
+
+  const donation = { id: Date.now(), username, amount, message: message || null, date: new Date().toISOString() };
+  const donations = loadDonations();
+  donations.push(donation);
+  saveDonations(donations);
+
+  // Show success
+  document.getElementById('donate-form-wrap').style.display = 'none';
+  const ss = document.getElementById('success-state');
+  ss.style.display = 'block';
+  const ssImg = document.getElementById('success-skin');
+  ssImg.src = skinUrl(username, 80);
+  ssImg.onerror = () => { ssImg.style.opacity = '.3'; };
+  document.getElementById('success-amount').textContent = `${amount} diamond${amount!==1?'s':''}`;
+}
+
+// ─── ADMIN ────────────────────────────────────────────────────────────────────
+function saveGoal() {
+  const v = parseInt(document.getElementById('admin-goal').value, 10);
+  if (v < 1 || isNaN(v)) return;
+  localStorage.setItem(GOAL_KEY, v);
+  renderAll();
+  alert('Goal updated!');
+}
+
+function clearAll() {
+  if (!confirm('Delete ALL donations? This cannot be undone.')) return;
+  saveDonations([]);
+  renderAdmin();
+  renderAll();
+}
+
+function deleteDonation(id) {
+  if (!confirm('Delete this donation?')) return;
+  const donations = loadDonations().filter(d => d.id !== id);
+  saveDonations(donations);
+  renderAdmin();
+  renderAll();
+}
+
+function renderAdmin() {
+  const donations = loadDonations();
+  document.getElementById('admin-goal').value = loadGoal();
+  const tbody = document.getElementById('admin-table-body');
+  if (!donations.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:2rem">No donations yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = '';
+  [...donations].reverse().forEach(d => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <div class="td-user">
+          <img class="admin-skin" src="${skinUrl(d.username,22)}" alt="" onerror="this.style.opacity='.2'" />
+          <strong>${esc(d.username)}</strong>
+        </div>
+      </td>
+      <td style="font-family:monospace;color:var(--primary);font-weight:700">${d.amount}</td>
+      <td style="color:var(--muted);font-size:.78rem">${fmtDate(d.date)}</td>
+      <td style="color:var(--muted);font-size:.8rem;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${d.message ? esc(d.message) : '—'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteDonation(${d.id})">Delete</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ─── UTILS ────────────────────────────────────────────────────────────────────
+function esc(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) + ' · ' +
+         d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' });
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+renderAll();
+</script>
+</body>
+  </html>
